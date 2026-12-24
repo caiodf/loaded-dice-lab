@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loaded Dice Lab</title>
+<meta name="claude:search" content="Loaded Dice Lab is a dice statistics app in English, Latvian and Portuguese. Photograph up to six biased dice on a sheet with numbered squares and see graphs of how often each lands on its red number.">
+<style>
+:root{color-scheme:light;--bg:#e8efec;--card:#fff;--ink:#142b25;--mute:#566b65;--line:#c5d3ce;--felt:#14664f;--on:#fff;--red:#c4262e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1f1a;--card:#163029;--ink:#e6f0ec;--mute:#9db5ad;--line:#2d4c43;--felt:#56c2a0;--on:#06231a;--red:#ff6b70}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1f1a;--card:#163029;--ink:#e6f0ec;--mute:#9db5ad;--line:#2d4c43;--felt:#56c2a0;--on:#06231a;--red:#ff6b70}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:14px}h1{font-size:26px;margin:4px 0 10px}h2{font-size:18px;margin:0 0 6px}p{margin:6px 0}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1}
+button,select,.btn{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+.pri,nav button[aria-pressed=true]{background:var(--felt);color:var(--on);border-color:var(--felt);font-weight:700}
+.btn{display:block;text-align:center;margin:8px 0}button:disabled{opacity:.45}
+input[type=file]{position:absolute;opacity:0;width:1px}label:focus-within{outline:3px solid var(--felt)}
+section{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}.row select{flex:1;min-width:0}
+img{max-width:100%;border-radius:8px}progress{width:100%;accent-color:var(--felt)}input[type=range]{width:100%}
+small,.mute{color:var(--mute)}.bad{color:var(--red);font-weight:700}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11px;text-anchor:middle}
+.big{font-size:30px;font-weight:700;color:var(--red)}
+.lang{display:flex;justify-content:flex-end;gap:6px}.lang button{font-size:24px;padding:4px 10px}.lang button[aria-pressed=true]{outline:3px solid var(--felt)}
+</style></head><body><main>
+<div class="lang"><button data-l="0" aria-label="English">🇬🇧</button><button data-l="1" aria-label="Latviešu">🇱🇻</button><button data-l="2" aria-label="Português (Brasil)">🇧🇷</button></div>
+<h1>Loaded Dice Lab</h1>
+<nav><button data-t="throw" data-s18="throw"></button><button data-t="stats" data-s18="stats"></button><button data-t="help" data-s18="help"></button></nav>
+<div id="throw"><section><h2 id="prompt"></h2><progress id="prog"></progress>
+<label class="mute"><span data-s18="goal"></span>: <b id="goalTxt"></b><input type="range" id="goal" min="10" max="50" step="5"></label>
+<label class="btn pri"><span data-s18="take"></span><input type="file" id="cam" accept="image/*" capture="environment"></label>
+<label class="btn"><span data-s18="pick"></span><input type="file" id="pick" accept="image/*" multiple></label>
+<button data-s18="manual" id="manual" style="width:100%"></button></section>
+<section id="review" hidden><h2 data-s18="check"></h2><p id="status" role="status"></p><canvas id="shot" style="width:100%;border-radius:8px"></canvas>
+<div id="tune"><button data-s18="rotate" id="turn"></button><label><span data-s18="bright"></span><input type="range" id="th" min="90" max="230" value="140"></label></div>
+<div id="dice"></div><p id="warn" class="bad"></p><div class="row"><button data-s18="save" id="save" class="pri"></button><button data-s18="skip" id="skip"></button></div></section></div>
+<div id="stats" hidden></div>
+<div id="help" hidden><section><h2 data-s18="h1"></h2><p data-s18="p1"></p><h2 data-s18="h2"></h2><p data-s18="p2"></p><h2 data-s18="h3"></h2><p data-s18="p3"></p><h2 data-s18="h4"></h2><p data-s18="p4"></p><h2 data-s18="h5"></h2><p data-s18="p5"></p></section></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='dicelab1';
+const T={"throw": ["Throw", "Metiens", "Jogar"], "stats": ["Results", "Rezultāti", "Resultados"], "help": ["How to", "Instrukcija", "Como usar"], "prompt": ["Throw {0} of {1}: roll the dice", "Metiens {0} no {1}: metiet kauliņus", "Jogada {0} de {1}: lance os dados"], "done": ["Goal reached: {0} throws. Keep going for sharper results", "Mērķis sasniegts: {0} metieni. Turpiniet precīzākiem rezultātiem", "Meta atingida: {0} jogadas. Continue para resultados mais precisos"], "goal": ["Goal (throws)", "Mērķis (metieni)", "Meta (jogadas)"], "take": ["Take photo of throw", "Fotografēt metienu", "Fotografar a jogada"], "pick": ["Choose saved photos", "Izvēlēties saglabātus foto", "Escolher fotos salvas"], "manual": ["Enter a throw by hand", "Ievadīt metienu ar roku", "Inserir jogada manualmente"], "check": ["Check this throw", "Pārbaudiet metienu", "Confira a jogada"], "rotate": ["Rotate photo", "Pagriezt foto", "Girar foto"], "bright": ["Dot brightness (lower finds more)", "Punktu spilgtums (zemāks atrod vairāk)", "Brilho dos pontos (menor encontra mais)"], "save": ["Save throw", "Saglabāt metienu", "Salvar jogada"], "skip": ["Discard", "Atmest", "Descartar"], "die": ["Die {0}", "Kauliņš {0}", "Dado {0}"], "shows": ["shows {0}", "rāda {0}", "mostra {0}"], "choose": ["Choose the number", "Izvēlieties skaitli", "Escolha o número"], "none": ["Not thrown", "Nav mests", "Não lançado"], "miss": ["Choose a number for each die that couldn’t be read.", "Izvēlieties skaitli katram nenolasītam kauliņam.", "Escolha o número de cada dado não lido."], "reading": ["Reading the dice…", "Nolasa kauliņus…", "Lendo os dados…"], "nosq": ["Couldn’t find all six squares. Show the whole sheet, adjust the brightness, or choose the numbers by hand.", "Neizdevās atrast visus sešus kvadrātus. Parādiet visu lapu, pielāgojiet spilgtumu vai izvēlieties skaitļus ar roku.", "Não encontrei os seis quadrados. Mostre a folha inteira, ajuste o brilho ou escolha os números manualmente."], "read": ["Dice read: {0}. Check the values.", "Nolasīti kauliņi: {0}. Pārbaudiet vērtības.", "Dados lidos: {0}. Confira os valores."], "odd": ["Red dots don’t match for die {0}: check it.", "Sarkanie punkti neatbilst kauliņam {0}: pārbaudiet.", "Os pontos vermelhos não batem no dado {0}: confira."], "bad": ["That photo couldn’t be opened. Enter the dice by hand.", "Foto neizdevās atvērt. Ievadiet kauliņus ar roku.", "Não foi possível abrir a foto. Insira os dados manualmente."], "hand": ["Choose the number for each die you threw.", "Izvēlieties skaitli katram mestajam kauliņam.", "Escolha o número de cada dado lançado."], "empty": ["No throws yet. Open Throw and take your first photo.", "Vēl nav metienu. Atveriet “Metiens” un uzņemiet pirmo foto.", "Nenhuma jogada ainda. Abra “Jogar” e tire a primeira foto."], "redDie": ["Red {0} die", "Sarkanā {0} kauliņš", "Dado vermelho {0}"], "norolls": ["No rolls yet.", "Vēl nav metienu.", "Ainda sem jogadas."], "few": ["Too few rolls to judge", "Par maz metienu, lai spriestu", "Poucas jogadas para avaliar"], "loaded": ["Very likely loaded", "Ļoti iespējams, viltots", "Muito provavelmente viciado"], "lean": ["Leaning loaded, not proven yet", "Sliecas uz viltotu, vēl nav pierādīts", "Parece viciado, ainda não comprovado"], "no": ["No sign of loading yet", "Pagaidām nav viltojuma pazīmju", "Sem sinal de vício por enquanto"], "rolled": ["Rolled {0} in {1} of {2} rolls (fair: {3})", "Uzmests {0}: {1} no {2} metieniem (godīgam: {3})", "Saiu {0} em {1} de {2} jogadas (dado justo: {3})"], "range": ["Likely true rate: {0} to {1}. Chance a fair die does this well: {2}.", "Iespējamais patiesais biežums: no {0} līdz {1}. Varbūtība, ka godīgs kauliņš to sasniedz: {2}.", "Taxa real provável: {0} a {1}. Chance de um dado justo ir tão bem: {2}."], "bynum": ["Your throws by number of dice", "Metieni pēc kauliņu skaita", "Jogadas por número de dados"], "row": ["Dice: {0}, throws: {1}. Red hits per throw {2} (fair {3}), average total {4} (fair {5})", "Kauliņi: {0}, metieni: {1}. Sarkanie trāpījumi metienā {2} (godīgi {3}), vidējā summa {4} (godīgi {5})", "Dados: {0}, jogadas: {1}. Acertos vermelhos por jogada {2} (justo {3}), soma média {4} (justo {5})"], "predict": ["Predict a throw", "Metiena prognoze", "Prever uma jogada"], "pickd": ["Pick the dice you will throw.", "Izvēlieties metamos kauliņus.", "Escolha os dados que vai lançar."], "red": ["Red {0}", "Sarkanais {0}", "Vermelho {0}"], "atleast": ["At least one die shows its red number: {0} (fair {1}).", "Vismaz viens kauliņš rāda savu sarkano skaitli: {0} (godīgi {1}).", "Pelo menos um dado mostra seu número vermelho: {0} (justo {1})."], "all": ["All show red: {0}.", "Visi rāda sarkano: {0}.", "Todos mostram vermelho: {0}."], "total": ["Most likely total: {0} ({1}).", "Iespējamākā summa: {0} ({1}).", "Soma mais provável: {0} ({1})."], "hits": ["Number of red hits", "Sarkano trāpījumu skaits", "Número de acertos vermelhos"], "sum": ["Total of the dice", "Kauliņu summa", "Soma dos dados"], "note": ["Dashed lines show fair dice. With few rolls, estimates stay close to fair.", "Raustītās līnijas rāda godīgus kauliņus. Ja metienu maz, aplēses ir tuvas godīgām.", "As linhas tracejadas mostram dados justos. Com poucas jogadas, as estimativas ficam perto do justo."], "undo": ["Delete last throw", "Dzēst pēdējo metienu", "Apagar a última jogada"], "reset": ["Erase all throws", "Dzēst visus metienus", "Apagar todas as jogadas"], "sure": ["Tap again to erase everything", "Pieskarieties vēlreiz, lai dzēstu visu", "Toque de novo para apagar tudo"], "h1": ["The sheet", "Lapa", "A folha"], "p1": ["Print the dice sheet at 100% size. Numbers 1 2 3 go on top, 4 5 6 below.", "Izdrukājiet kauliņu lapu 100% izmērā. Augšā ir 1 2 3, apakšā 4 5 6.", "Imprima a folha em tamanho 100%. Os números 1 2 3 ficam em cima e 4 5 6 embaixo."], "h2": ["After each throw", "Pēc katra metiena", "Depois de cada jogada"], "p2": ["Move each die you threw into the square with its red number, keeping the same face up. Leave unused squares empty.", "Ielieciet katru mesto kauliņu kvadrātā ar tā sarkano skaitli, nemainot augšējo skaldni. Neizmantotos kvadrātus atstājiet tukšus.", "Coloque cada dado lançado no quadrado do seu número vermelho, mantendo a mesma face para cima. Deixe vazios os quadrados sem uso."], "h3": ["Taking a good photo", "Kā uzņemt labu foto", "Como tirar uma boa foto"], "p3": ["Shoot straight down in even light, without shadows or glare. Include the whole sheet.", "Fotografējiet tieši no augšas vienmērīgā gaismā, bez ēnām un atspīdumiem. Kadrā jābūt visai lapai.", "Fotografe bem de cima, com luz uniforme, sem sombras nem reflexos. Enquadre a folha inteira."], "h4": ["Checking the reading", "Nolasījuma pārbaude", "Conferindo a leitura"], "p4": ["Yellow numbers on the photo must match the sheet. If not, tap Rotate photo. Correct any wrong value in the list.", "Dzeltenajiem skaitļiem foto jāsakrīt ar lapu. Ja nesakrīt, spiediet “Pagriezt foto”. Kļūdainu vērtību labojiet sarakstā.", "Os números amarelos na foto devem coincidir com os da folha. Se não, toque em “Girar foto”. Corrija na lista qualquer valor errado."], "h5": ["Reading the results", "Rezultātu nolasīšana", "Entendendo os resultados"], "p5": ["A fair die shows each number 16.7% of the time. The thin line on a result shows the likely range of the true rate. If the whole range is above 16.7%, the die is very likely loaded.", "Godīgs kauliņš katru skaitli parāda 16,7% gadījumu. Plānā līnija rāda iespējamās patiesā biežuma robežas. Ja visas robežas ir virs 16,7%, kauliņš, ļoti iespējams, ir viltots.", "Um dado justo mostra cada número em 16,7% das vezes. A linha fina mostra a faixa provável da taxa real. Se a faixa toda está acima de 16,7%, o dado muito provavelmente é viciado."]};
+let S={throws:[],goal:20};try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const nav=(navigator.language||'').slice(0,2);S.lang=S.lang??(nav==='lv'?1:nav==='pt'?2:0);
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const L=(k,...a)=>T[k][S.lang].replace(/\{(\d)\}/g,(m,i)=>a[i]);
+const num=(x,d)=>S.lang?x.toFixed(d).replace('.',','):x.toFixed(d),pct=x=>num(100*x,1)+'%';
+let cur=[],queue=[],busy=false,img=null,rot=0,msgs=[],setSel=[1,2,3,4,5,6];
+function say(...m){msgs=m;$('status').textContent=m.map(x=>L(...x)).join(' ')}
+function lang(i){S.lang=i;store();document.documentElement.lang=['en','lv','pt-BR'][i];
+document.querySelectorAll('[data-s18]').forEach(e=>e.textContent=L(e.dataset.s18));
+document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===i));head();say(...msgs);drawDice();if(!$('stats').hidden)render()}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lang(+b.dataset.l));
+function tab(t){for(const id of['throw','stats','help'])$(id).hidden=id!==t;
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(t==='stats')render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function head(){const n=S.throws.length;$('prompt').textContent=n<S.goal?L('prompt',n+1,S.goal):L('done',n);$('prog').max=S.goal;$('prog').value=n;$('goal').value=S.goal;$('goalTxt').textContent=S.goal}
+$('goal').oninput=e=>{S.goal=+e.target.value;store();head()};
+function drawDice(){$('dice').innerHTML=cur.map((d,i)=>`<div class="row"><b>${L('die',d.id)}</b><select data-i="${i}" aria-label="${L('die',d.id)}"><option value="">${L(d.need?'choose':'none')}</option>${d.need?`<option value="0"${d.v===0?' selected':''}>${L('none')}</option>`:''}${[1,2,3,4,5,6].map(n=>`<option value="${n}"${d.v===n?' selected':''}>${L('shows',n)}</option>`).join('')}</select></div>`).join('');check()}
+function check(){const miss=cur.some(d=>d.need&&d.v===null);$('warn').textContent=miss?L('miss'):'';$('save').disabled=busy||miss||!cur.some(d=>d.v)}
+$('dice').onchange=e=>{const v=e.target.value;cur[e.target.dataset.i].v=v===''?null:+v;check()};
+const blank=()=>[1,2,3,4,5,6].map(id=>({id,v:null}));
+function open(m,photo){$('review').hidden=false;say([m]);$('shot').hidden=$('tune').hidden=!photo;drawDice();$('review').scrollIntoView()}
+function blobs(px,W,H,test){const m=new Uint8Array(W*H),out=[];for(let i=0;i<W*H;i++)m[i]=test(px[4*i],px[4*i+1],px[4*i+2])?1:0;
+for(let i=0;i<W*H;i++){if(!m[i])continue;const st=[i];m[i]=0;let a=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0;
+while(st.length){const p=st.pop(),x=p%W,y=p/W|0;a++;sx+=x;sy+=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+for(const q of[x>0?p-1:-1,x<W-1?p+1:-1,p-W,p+W])if(q>=0&&q<W*H&&m[q]){m[q]=0;st.push(q)}}
+if(a>=20){const w=x1-x0+1,h=y1-y0+1;out.push({x:sx/a,y:sy/a,a,x0,y0,w,h,fill:a/(w*h),asp:w/h})}}return out}
+function detect(auto=true){const c=$('shot'),g=c.getContext('2d',{willReadFrequently:true}),k=Math.min(1,1200/Math.max(img.width,img.height));
+const w=Math.round(img.width*k),h=Math.round(img.height*k),W=c.width=rot%2?h:w,H=c.height=rot%2?w:h;
+g.translate(W/2,H/2);g.rotate(rot*Math.PI/2);g.drawImage(img,-w/2,-h/2,w,h);g.setTransform(1,0,0,1,0,0);
+const px=g.getImageData(0,0,W,H).data,T=+$('th').value;
+const white=blobs(px,W,H,(r,gr,b)=>Math.min(r,gr,b)>T&&Math.max(r,gr,b)-Math.min(r,gr,b)<60);
+const big=white.filter(b=>b.a>W*H*.006&&b.asp>.65&&b.asp<1.55&&b.fill>.35).sort((a,b)=>b.w*b.h-a.w*a.h);
+const at=big.findIndex((b,i)=>big[i+5]&&b.w*b.h<1.8*big[i+5].w*big[i+5].h);
+if(at<0){cur=blank();say(['nosq']);return drawDice()}
+let sq=big.slice(at,at+6);
+if(auto){const mean=f=>sq.reduce((s,b)=>s+f(b),0)/6,mx=mean(b=>b.x),my=mean(b=>b.y);
+const isBar=b=>b.a>W*H*.002&&Math.max(b.asp,1/b.asp)>6&&b.fill>.6;const bar=white.find(isBar)||blobs(px,W,H,(r,gr,b)=>Math.max(r,gr,b)<T*.6).find(isBar);let turn=0;
+if(bar){const dx=bar.x-mx,dy=bar.y-my;turn=Math.abs(dy)>Math.abs(dx)?(dy>0?2:0):(dx<0?1:3)}
+else if(mean(b=>Math.abs(b.y-my))>mean(b=>Math.abs(b.x-mx)))turn=1;
+if(turn){rot=(rot+turn)%4;return detect(false)}}
+sq.sort((a,b)=>a.y-b.y);sq=[sq.slice(0,3),sq.slice(3)].flatMap(r=>r.sort((a,b)=>a.x-b.x));
+const dot=b=>b.a<W*H*.004&&b.fill>.6&&b.asp>.6&&b.asp<1.7;
+const pips=[...white.filter(dot),...blobs(px,W,H,(r,gr,b)=>r>T*.6&&r>1.6*gr&&r>1.6*b).filter(dot).map(p=>({...p,red:1}))];
+const odd=[];g.lineWidth=3;g.strokeStyle=g.fillStyle='#ffd400';g.font='bold 30px sans-serif';
+cur=sq.map((q,i)=>{const id=i+1,a=pips.filter(p=>p.x>q.x0&&p.x<q.x0+q.w&&p.y>q.y0&&p.y<q.y0+q.h),n=a.length,red=a.filter(p=>p.red).length;
+g.strokeRect(q.x0,q.y0,q.w,q.h);g.fillText(id,q.x0+6,q.y0+30);a.forEach(p=>{g.beginPath();g.arc(p.x,p.y,Math.sqrt(p.a/Math.PI)+2,0,7);g.stroke()});
+const v=n>=1&&n<=6?n:null;if(v&&(red?red!==n||n!==id:n===id))odd.push(id);
+return{id,v,need:!v&&(n>0||q.fill<.93)}});
+say(['read',cur.filter(d=>d.v).length],...(odd.length?[['odd',odd.join(', ')]]:[]));drawDice()}
+async function next(){const f=queue.shift();if(!f){$('review').hidden=true;img=null;return}
+busy=true;cur=[];rot=0;open('reading',true);
+try{img=await createImageBitmap(f,{imageOrientation:'from-image'});busy=false;detect()}
+catch(e){busy=false;img=null;cur=blank();open('bad')}}
+$('th').onchange=()=>img&&detect();$('turn').onclick=()=>{if(img){rot=(rot+1)%4;detect(false)}};
+function take(e){const f=[...e.target.files];e.target.value='';if(!f.length)return;queue.push(...f);if($('review').hidden)next()}
+$('cam').onchange=$('pick').onchange=take;
+$('manual').onclick=()=>{if(busy)return;img=null;cur=blank();open('hand')};
+$('save').onclick=()=>{S.throws.push(cur.filter(d=>d.v).map(d=>({id:d.id,v:d.v})));store();head();cur=[];next()};
+$('skip').onclick=()=>{if(!busy)next()};
+function wilson(k,n){const z=1.96,p=k/n,a=1+z*z/n,c=(p+z*z/2/n)/a,h=z*Math.sqrt(p*(1-p)/n+z*z/4/n/n)/a;return[c-h,c+h]}
+function pval(k,n){let t=Math.pow(5/6,n),s=0;for(let i=0;i<=n;i++){if(i>=k)s+=t;t*=(n-i)/(i+1)/5}return Math.min(1,s)}
+function bars(vals,labels,hi,fair){const max=Math.max(...vals,...fair,.01),w=320/vals.length;
+return `<svg viewBox="0 0 320 130" role="img" aria-label="${labels.map((l,i)=>l+': '+pct(vals[i])).join(', ')}">`+vals.map((v,i)=>{const h=v/max*95,x=i*w;
+return `<rect x="${x+w*.15}" y="${112-h}" width="${w*.7}" height="${h}" fill="var(--${i===hi?'red':'felt'})"/><line x1="${x+2}" x2="${x+w-2}" y1="${112-fair[i]/max*95}" y2="${112-fair[i]/max*95}" stroke="var(--ink)" stroke-dasharray="3 2"/><text x="${x+w/2}" y="125">${labels[i]}</text>${vals.length<9?`<text x="${x+w/2}" y="${108-h}">${Math.round(v*100)}%</text>`:''}`}).join('')+'</svg>'}
+function conv(dists){return dists.reduce((a,d)=>{const r=[];a.forEach((p,i)=>d.forEach((q,j)=>r[i+j]=(r[i+j]||0)+p*q));return r},[1])}
+
+function render(){const all=S.throws.flat(),F=Array(6).fill(1/6);
+if(!all.length){$('stats').innerHTML='<section>'+L('empty')+'</section>';return}
+const count=id=>{const c=[0,0,0,0,0,0];all.filter(d=>d.id===id).forEach(d=>c[d.v-1]++);return c};
+let h='';
+for(let id=1;id<=6;id++){const c=count(id),n=c.reduce((a,b)=>a+b),k=c[id-1];
+if(!n){h+=`<section><h2>${L('redDie',id)}</h2><p class="mute">${L('norolls')}</p></section>`;continue}
+const[lo,up]=wilson(k,n),p=pval(k,n),verdict=L(n<10?'few':lo>1/6?'loaded':k/n>1/6?'lean':'no');
+h+=`<section><h2>${L('redDie',id)}: ${verdict}</h2><div class="big">${pct(k/n)}</div><p>${L('rolled',id,k,n,pct(1/6))}</p>
+<svg viewBox="0 0 320 24" aria-hidden="true"><line x1="0" x2="320" y1="10" y2="10" stroke="var(--line)" stroke-width="6"/><line x1="${lo*320}" x2="${up*320}" y1="10" y2="10" stroke="var(--red)" stroke-width="6"/><line x1="53.3" x2="53.3" y1="0" y2="22" stroke="var(--ink)" stroke-width="2"/></svg>
+<small>${L('range',pct(lo),pct(up),p<.001?'<'+pct(.001):pct(p))}</small>${bars(c.map(x=>x/n),[1,2,3,4,5,6],id-1,F)}</section>`}
+h+=`<section><h2>${L('bynum')}</h2>`;
+for(let m=1;m<=6;m++){const t=S.throws.filter(x=>x.length===m);if(!t.length)continue;
+const avg=f=>t.reduce((a,x)=>a+x.reduce((s,d)=>s+f(d),0),0)/t.length;
+h+=`<p>${L('row',m,t.length,num(avg(d=>+(d.v===d.id)),2),num(m/6,2),num(avg(d=>d.v),1),num(3.5*m,1))}</p>`}
+h+=`</section><section><h2>${L('predict')}</h2><p>${L('pickd')}</p><div class="row">`+[1,2,3,4,5,6].map(n=>`<button data-s="${n}" class="${setSel.includes(n)?'pri':''}" aria-pressed="${setSel.includes(n)}">${L('red',n)}</button>`).join('')+'</div>';
+if(setSel.length){const m=setSel.length,dist=setSel.map(id=>{const c=count(id),n=c.reduce((a,b)=>a+b);return c.map(x=>(x+1)/(n+6))});
+const hits=conv(dist.map((d,i)=>[1-d[setSel[i]-1],d[setSel[i]-1]])),fh=conv(dist.map(()=>[5/6,1/6])),sum=conv(dist),fs=conv(dist.map(()=>F));
+const best=sum.indexOf(Math.max(...sum));
+h+=`<p>${L('atleast',pct(1-hits[0]),pct(1-fh[0]))}<br>${L('all',pct(hits[m]))}<br>${L('total',best+m,pct(sum[best]))}</p><h2>${L('hits')}</h2>${bars(hits,hits.map((_,i)=>i),-1,fh)}<h2>${L('sum')}</h2>${bars(sum,sum.map((_,i)=>i+m),best,fs)}<small>${L('note')}</small>`}
+h+=`</section><button id="undo">${L('undo')}</button> <button id="reset">${L('reset')}</button>`;
+$('stats').innerHTML=h;
+$('undo').onclick=()=>{S.throws.pop();store();head();render()};
+$('reset').onclick=e=>{if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent=L('sure');return}S.throws=[];store();head();render()}}
+$('stats').onclick=e=>{const n=+e.target.dataset.s;if(n){setSel=setSel.includes(n)?setSel.filter(x=>x!==n):[...setSel,n].sort();render()}};
+tab('throw');lang(S.lang);
+</script></body></html>
